@@ -1,8 +1,10 @@
 # WinPeer
 
-把局域网里一台闲置的 Windows 机器变成另一台 Windows 的**外挂硬盘**和**外挂算力**。
+把局域网里一台闲置的 Windows 机器，变成另一台 Windows 的**外挂硬盘**和**外挂算力**。
 
-只用 Windows 自带能力（SMB + WinRM），不装任何第三方驱动或二进制，并自带安全加固基线。
+> Turn an idle Windows PC on your LAN into an extra drive and an extra CPU for your laptop.
+
+优先使用 Windows 原生能力（SMB + WinRM），可选 PsExec 传输以避开本机提权；自带防火墙 IP 白名单、SMB 签名、关闭 SMB1、账户锁定等加固基线。
 
 ---
 
