@@ -57,7 +57,11 @@ if ($Command) {
 }
 
 if ($Info) {
-    Invoke-Peer -Script 'hostname; node -v; npm -v; (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB; (Get-CimInstance Win32_Processor)[0].Name'
+    Write-Host ('远端 ' + $c.PeerIP) -ForegroundColor Cyan
+    Write-Host ('  主机   : ' + (Invoke-Peer -Script 'hostname'))
+    Write-Host ('  node   : ' + (Invoke-Peer -Script 'node -v'))
+    Write-Host ('  内存GB : ' + (Invoke-Peer -Script '(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB'))
+    Write-Host ('  CPU    : ' + (Invoke-Peer -Script '(Get-CimInstance Win32_Processor)[0].Name'))
 }
 
 if (-not $Map -and -not $Command -and -not $Info) {
