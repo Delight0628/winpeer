@@ -1,9 +1,12 @@
 ﻿# ============================================================
-#  WinPeer 日常使用（不需要管理员）
+#  WinPeer 日常入口（不需要管理员权限）
 #
-#  .\peer.ps1 -Map                     把远端所有磁盘映射成本地盘符
+#  .\peer.ps1 -Map                     把远端三个盘映射成本地 Z: Y: X:
 #  .\peer.ps1 -Command "node -v"       在远端执行命令，用它的 CPU
-#  .\peer.ps1 -Info                    查看远端硬件信息
+#  .\peer.ps1 -Info                    查看远端硬件与运行时
+#
+#  传输走 PsExec over SMB(445)，不依赖 WinRM，因此本机无需提权。
+#  PsExec64.exe 放在仓库根的 .tools\ 下（已被 gitignore）。
 # ============================================================
 param(
     [switch]$Map,
@@ -21,9 +24,17 @@ if (-not (Test-Path $cfgPath)) {
 . $cfgPath
 $c = $Config
 
-function Get-PeerCredential {
-    $sec = ConvertTo-SecureString $c.PeerPass -AsPlainText -Force
-    return New-Object System.Management.Automation.PSCredential($c.PeerUser, $sec)
+$psExec = Join-Path $root '.tools\PsExec64.exe'
+if (-not (Test-Path $psExec)) {
+    Write-Host ('缺少 PsExec: ' + $psExec) -ForegroundColor Red
+    Write-Host '下载: https://live.sysinternals.com/PsExec64.exe  放到 .tools\ 下即可'
+    return
+}
+
+function Invoke-Peer {
+    param([string]$Script)
+    & $psExec -accepteula -nobanner -n 180 ('\\' + $c.PeerIP) -u $c.PeerUser -p $c.PeerPass -s `
+        powershell -NoProfile -ExecutionPolicy Bypass -Command $Script 2>$null
 }
 
 if ($Map) {
@@ -42,28 +53,16 @@ if ($Map) {
 }
 
 if ($Command) {
-    $cred = Get-PeerCredential
-    Invoke-Command -ComputerName $c.PeerIP -Credential $cred -Authentication Negotiate `
-        -ScriptBlock ([scriptblock]::Create($Command))
+    Invoke-Peer -Script $Command
 }
 
 if ($Info) {
-    $cred = Get-PeerCredential
-    Invoke-Command -ComputerName $c.PeerIP -Credential $cred -Authentication Negotiate -ScriptBlock {
-        [PSCustomObject]@{
-            Host      = $env:COMPUTERNAME
-            OS        = (Get-CimInstance Win32_OperatingSystem).Caption
-            CPU       = (Get-CimInstance Win32_Processor)[0].Name
-            Cores     = (Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum
-            RAM_GB    = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)
-            WinRM     = (Get-Service WinRM).Status
-        }
-    } | Format-List
+    Invoke-Peer -Script 'hostname; node -v; npm -v; (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB; (Get-CimInstance Win32_Processor)[0].Name'
 }
 
 if (-not $Map -and -not $Command -and -not $Info) {
     Write-Host '用法:'
-    Write-Host '  .\peer.ps1 -Map                    映射远端磁盘'
+    Write-Host '  .\peer.ps1 -Map                    映射远端磁盘到 Z: Y: X:'
     Write-Host '  .\peer.ps1 -Command "node -v"      在远端执行命令'
-    Write-Host '  .\peer.ps1 -Info                   查看远端硬件信息'
+    Write-Host '  .\peer.ps1 -Info                   查看远端硬件与运行时'
 }

@@ -64,11 +64,22 @@ notepad config.ps1          # 填写两台机器的 IP 与账户密码
 
 建立反向访问账户、开放本机磁盘、防火墙白名单、加固。
 
-### 3. 信任远端
+### 3. 信任远端（可选，仅 WinRM 传输需要）
 
 双击 `scripts\03-trust.cmd`，在 UAC 弹窗点「是」。
 
-它会把自己的主机加入 WinRM 客户端信任列表，并顺带做一次连通性验证。
+WinRM 必须在本机以管理员权限设置 `TrustedHosts`。如果本机不方便提权，
+可以跳过这一步，直接改用 PsExec 传输：把
+[PsExec64.exe](https://live.sysinternals.com/PsExec64.exe) 放到仓库根的
+`.tools\` 目录，`peer.ps1` 会自动使用它。PsExec 只走 SMB 445 端口，
+**本机不需要任何管理员权限，也不需要 UAC**。
+
+两种传输的取舍：
+
+| 传输 | 本机需提权 | 依赖 | 适用 |
+|---|---|---|---|
+| PsExec | 否 | `.tools\PsExec64.exe` | 无人值守、远程操作、临时机器 |
+| WinRM | 是（仅首次） | Windows 原生 | 长期使用、不想带第三方二进制 |
 
 ### 4. 开始用
 
