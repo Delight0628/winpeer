@@ -59,17 +59,35 @@ if ($isPeer) {
     Write-Host '    共享与 WinRM 检查完成'
 } else {
     # ---------- 本机：重映射盘符 ----------
-    Write-Host '[1] 重映射盘符' -ForegroundColor Cyan
+    Write-Host '[1] 等待网络就绪并重映射盘符' -ForegroundColor Cyan
+    # 等待对端 445 就绪，最多 2 分钟（应对 Tailscale 未连上就触发的场景）
+    $ready = $false
+    for ($i = 1; $i -le 30; $i++) {
+        if (Test-NetConnection -ComputerName $remoteIP -Port 445 -WarningAction SilentlyContinue -InformationLevel Quiet) {
+            $ready = $true; break
+        }
+        Start-Sleep -Seconds 4
+    }
+    if ($ready) { Write-Host ('    对端 445 就绪（第 ' + $i + ' 次探测）') }
+    else { Write-Host '    对端 445 未就绪，仍尝试映射' -ForegroundColor Yellow }
+
     foreach ($s in $c.PeerShares) {
         if (-not $s.Drive) { continue }
         $unc = '\\{0}\{1}' -f $remoteIP, $s.Name
-        if (Test-Path ('{0}:\' -f $s.Drive)) { Write-Host ('    {0}: 已存在' -f $s.Drive); continue }
-        & net use ('{0}:' -f $s.Drive) /delete /y 2>$null | Out-Null
-        & net use ('{0}:' -f $s.Drive) $unc /user:$($c.PeerUser) $c.PeerPass /persistent:yes 2>$null | Out-Null
-        if (Test-Path ('{0}:\' -f $s.Drive)) {
+        $lp = ('{0}:\' -f $s.Drive)
+        if (Test-Path $lp) { Write-Host ('    {0}: 已存在' -f $s.Drive); continue }
+        $delays = @(2, 5, 10, 20, 30)
+        $ok = $false
+        for ($k = 0; $k -lt $delays.Count; $k++) {
+            & net use ('{0}:' -f $s.Drive) /delete /y 2>$null | Out-Null
+            & net use ('{0}:' -f $s.Drive) $unc /user:$($c.PeerUser) $c.PeerPass /persistent:yes 2>$null | Out-Null
+            if (Test-Path $lp) { $ok = $true; break }
+            Start-Sleep -Seconds $delays[$k]
+        }
+        if ($ok) {
             Write-Host ('    {0}: -> {1}  OK' -f $s.Drive, $unc) -ForegroundColor Green
         } else {
-            Write-Host ('    {0}: -> {1}  FAIL' -f $s.Drive, $unc) -ForegroundColor Red
+            Write-Host ('    {0}: -> {1}  FAIL（已重试 {2} 次）' -f $s.Drive, $unc, $delays.Count) -ForegroundColor Red
         }
     }
 }
@@ -94,7 +112,8 @@ if ($Install) {
     $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $argLine = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + (Join-Path $PSScriptRoot '04-persist.ps1') + '"'
     $action = New-ScheduledTaskAction -Execute $psExe -Argument $argLine
-    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+        -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
     if ($isPeer) {
         $trigger = New-ScheduledTaskTrigger -AtStartup
         $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
