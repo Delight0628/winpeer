@@ -7,10 +7,10 @@
 $Config = @{
 
     # ---------- 两台机器的身份 ----------
-    PeerName  = 'E500'                 # 远端主机名（台式机 / 提供算力的一方）
-    PeerIP    = '192.168.18.203'       # 远端主机内网 IP
-    LocalName = 'DELIGHT'              # 本机主机名（笔记本 / 发起方）
-    LocalIP   = '192.168.18.111'       # 本机内网 IP
+    PeerName  = 'PEER-PC'              # 远端主机名（台式机 / 提供算力的一方）
+    PeerIP    = '192.168.1.20'         # 远端主机内网 IP
+    LocalName = 'LOCAL-PC'             # 本机主机名（笔记本 / 发起方）
+    LocalIP   = '192.168.1.10'         # 本机内网 IP
 
     # ---------- 账户 ----------
     PeerUser  = 'trae'                 # 远端远程账户，需在 Administrators 组

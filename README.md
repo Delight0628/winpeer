@@ -20,8 +20,8 @@ WinPeer 填的是这块空白：**Windows 到 Windows、全原生、带加固、
 ## 它做了什么
 
 ```
-本机 DELIGHT                                    远端 E500
-192.168.18.111                                  192.168.18.203
+本机 LOCAL-PC                                   远端 PEER-PC
+192.168.1.10                                    192.168.1.20
       │                                               │
       │  SMB   445   读 / 写远端的 C: D: E:            │
       ├──────────────────────────────────────────────►│
@@ -97,7 +97,7 @@ robocopy D:\work\project Z:\project /MIR /XD node_modules
 **让远端的服务访问本机的端口**（比如本机跑的数据库）：
 
 ```powershell
-.\scripts\peer.ps1 -Command "Test-NetConnection 192.168.18.111 -Port 5432"
+.\scripts\peer.ps1 -Command "Test-NetConnection 192.168.1.10 -Port 5432"
 ```
 
 ## 安全模型
