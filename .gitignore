@@ -1,0 +1,10 @@
+# 凭据不进入版本库
+credentials.local.md
+
+# 日志
+logs/*.log
+
+# 临时产物
+*.zip
+*.tmp
+_*.txt
