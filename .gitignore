@@ -1,4 +1,5 @@
-# 凭据不进入版本库
+# 本地配置与凭据，绝不入库
+config.ps1
 credentials.local.md
 
 # 日志
